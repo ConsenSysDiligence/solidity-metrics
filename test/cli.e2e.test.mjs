@@ -59,6 +59,25 @@ describe('solidity-code-metrics CLI', () => {
     expect(stdout).toContain('Base.sol');
   });
 
+  it('exits 1 naming the scope file when it cannot be read', () => {
+    const missing = path.join(PROJECT, 'missing-scope.txt');
+    const { code, stderr } = runCli('--scope-file', missing);
+    expect(code).toBe(1);
+    expect(stderr).toContain(`Error reading scope file '${missing}'`);
+  });
+
+  it('exits 1 when --scope-file has no path', () => {
+    const { code, stderr } = runCli('--scope-file');
+    expect(code).toBe(1);
+    expect(stderr).toContain('--scope-file option requires a path argument');
+  });
+
+  it('ignores matched files that are not .sol', () => {
+    const { code, stderr } = runCli(path.join(PROJECT, '*.txt'));
+    expect(code).toBe(1);
+    expect(stderr).toContain('No files found');
+  });
+
   it('rejects a scope file combined with glob arguments', () => {
     const { code, stderr } = runCli('--scope-file', path.join(PROJECT, 'scope.txt'), '*.sol');
     expect(code).toBe(1);

@@ -9,6 +9,8 @@ All notable changes to "solidity-code-metrics" will be documented in this file.
 - fix: calls with options (`t.call{value: v}(...)`, `new C{salt: s}()`) were not counted, so ETH transfers, low-level calls and deployments using them went undetected
 - fix: `--scope-file` and globs with `\` separators matched no files on Windows
 - fix: a `basePath` containing regex characters (Windows `\`, or `(`, `.` in folder names) threw or was not stripped from the report
+- fix: the compiler-features risk rating was MEDIUM for files without any `pragma experimental`, and dropped to SMALL for three or more
+- fix: the report's error list omitted the bullet on the first failed file
 - fix: published package only contains `src/`, `content/`, README and CHANGELOG; stray files from the working tree no longer ship
 - update: add vitest test suite (`npm test`)
 - update: dependencies (surya 0.4.13, @solidity-parser/parser 0.20.2, glob 14). glob 14 requires Node.js 18, 20 or >=22

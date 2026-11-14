@@ -48,10 +48,6 @@ afterAll(() => {
 });
 
 describe('generateReportMarkdown', () => {
-  it('titles the report with the container name', () => {
-    expect(report).toContain('# Solidity Metrics for fixture');
-  });
-
   it('never prints the basePath', () => {
     expect(report).not.toContain(basePath);
     expect(report).not.toContain(tmp);

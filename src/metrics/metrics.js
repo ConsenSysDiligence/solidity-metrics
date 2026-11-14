@@ -76,7 +76,7 @@ class SolidityMetricsContainer {
 
   analyzeFile(filepath, options = {}) {
     verboseLog(filepath);
-    let content = options?.content || fs.readFileSync(filepath).toString('utf-8');
+    let content = options?.content ?? fs.readFileSync(filepath).toString('utf-8');
     let hash = crypto.createHash('sha1').update(content).digest('base64');
 
     try {
@@ -587,7 +587,7 @@ The analysis finished with **\`${this.errors.length}\`** errors and **\`${
       this.seenDuplicates.length
     }\`** duplicate files.
 
-${this.errors.length ? '**Errors:**\n\n' + this.errors.join('\n* ') : ''}
+${this.errors.length ? '**Errors:**\n\n* ' + this.errors.join('\n* ') : ''}
 
 ${
   this.truffleProjectLocations.length

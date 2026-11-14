@@ -42,10 +42,10 @@ const tshirtSizes = {
         else return TSHIRT.SMALL;  // > 60% of source is comments; good 
     },
     experimentalFeatures: function(arr){
-        if(!arr) return TSHIRT.SMALL;
+        if(!arr || arr.length===0) return TSHIRT.SMALL;
         else if(arr.length<=1) return TSHIRT.MEDIUM;
         else if(arr.length<=2) return TSHIRT.LARGE;
-        return TSHIRT.SMALL;
+        return TSHIRT.X_LARGE;
     },
     compilerVersion: function(arr){
         if(!arr) return TSHIRT.SMALL;
