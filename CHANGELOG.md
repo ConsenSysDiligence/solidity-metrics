@@ -1,11 +1,11 @@
 # Change Log
 All notable changes to "solidity-code-metrics" will be documented in this file.
 
-## v0.0.29 (unreleased)
+## v0.0.29
 - new: `analyze()`/`analyzeFile()` accept `{ content }` to analyze a source string instead of reading the file from disk
 - new: `details()` returns per-file metrics as plain objects
 - new: `num.logicContracts` metric (contracts + libraries + abstract contracts)
-- fix: low-level calls (`call`, `delegatecall`, `staticcall`) were only detected in the pre-0.6 `call.value()` form
+- fix: low-level calls (`call`, `delegatecall`, `staticcall`) were only detected in the pre-0.6 `call.value()` form, and never in inline assembly; internal functions that happen to be named `call` etc. are not counted
 - fix: calls with options (`t.call{value: v}(...)`, `new C{salt: s}()`) were not counted, so ETH transfers, low-level calls and deployments using them went undetected
 - fix: `--scope-file` and globs with `\` separators matched no files on Windows
 - fix: a `basePath` containing regex characters (Windows `\`, or `(`, `.` in folder names) threw or was not stripped from the report

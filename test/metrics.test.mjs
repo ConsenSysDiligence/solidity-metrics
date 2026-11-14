@@ -182,6 +182,39 @@ describe('capabilities', () => {
     expect(capabilities.explicitValueTransfer).toBeTruthy();
   });
 
+  it('does not treat internal functions named like low-level calls as low-level calls', () => {
+    const m = container();
+    m.analyzeFile('virtual/Names.sol', {
+      content: `pragma solidity ^0.8.0; contract C {
+        function call(uint256 a) internal {}
+        function delegatecall(uint256 a) internal {}
+        function staticcall(uint256 a) internal {}
+        function f() external { call(1); delegatecall(2); staticcall(3); }
+      }`,
+    });
+    const { capabilities } = m.metrics[0].metrics;
+    expect(capabilities.lowLevelCall).toBe(false);
+    expect(capabilities.delegateCall).toBe(false);
+  });
+
+  it('detects low-level calls made from inline assembly', () => {
+    const asm = (op) =>
+      analyzeSnippet(`assembly { let ok := ${op}(gas(), t, 0, 0, 0, 0) }`).capabilities;
+    expect(asm('staticcall')).toMatchObject({ lowLevelCall: true, delegateCall: false });
+    expect(asm('delegatecall')).toMatchObject({ lowLevelCall: true, delegateCall: true });
+  });
+
+  it('keeps low-level calls in totals across files', () => {
+    const m = container();
+    m.analyzeFile('virtual/A.sol', {
+      content: 'pragma solidity ^0.8.0; contract A { function f(address t) external { t.delegatecall(""); } }',
+    });
+    m.analyzeFile('virtual/B.sol', { content: 'pragma solidity ^0.8.0; contract B {}' });
+    const { capabilities } = m.totals().totals;
+    expect(capabilities.lowLevelCall).toBe(true);
+    expect(capabilities.delegateCall).toBe(true);
+  });
+
   it('detects call{gas: ...} as a low-level call but not a value transfer', () => {
     const metrics = analyzeSnippet('(bool ok, ) = t.call{gas: 5000}(""); require(ok);');
     expect(metrics.capabilities.lowLevelCall).toBe(true);

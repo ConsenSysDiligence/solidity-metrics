@@ -19,6 +19,8 @@ const sloc = require('sloc');
 const surya = require('surya');
 const { SolidityDoppelganger } = require('solidity-doppelganger');
 
+const LOW_LEVEL_CALLS = ['call', 'delegatecall', 'staticcall', 'callcode'];
+
 // we initialize the "immutable" variable in the global scope and only instantiate if there is an argument
 let doppelGanger;
 
@@ -936,15 +938,14 @@ class Metric {
       Object.keys(this.ast)
         .filter((k) => k.startsWith('FunctionCall:Name:'))
         .some((k) => k.endsWith('.value')); //any value call
-    this.capabilities.lowLevelCall = Object.keys(this.ast).some((k) =>
-      k.match(
-        /(Function|Assembly)Call:Name:(delegatecall|callcode|staticcall|call)(\.|$)/
-      )
+    this.capabilities.lowLevelCall = LOW_LEVEL_CALLS.some(
+      (name) =>
+        this.ast['FunctionCall:LowLevel:' + name] ||
+        this.ast['AssemblyCall:Name:' + name]
     );
     this.capabilities.delegateCall =
-      Object.keys(this.ast).some((k) =>
-        k.startsWith('FunctionCall:Name:delegatecall')
-      ) || !!this.ast['AssemblyCall:Name:delegatecall'];
+      !!this.ast['FunctionCall:LowLevel:delegatecall'] ||
+      !!this.ast['AssemblyCall:Name:delegatecall'];
     this.capabilities.hashFuncs = Object.keys(this.ast).some((k) =>
       k.match(
         /(Function|Assembly)Call:Name:(keccak256|sha3|sha256|ripemed160)/g
@@ -1192,6 +1193,14 @@ class SolidityFileMetrics {
             ++that.metrics.ast['FunctionCall:Type:' + funcCallType] || 1;
           that.metrics.ast['FunctionCall:Name:' + callName] =
             ++that.metrics.ast['FunctionCall:Name:' + callName] || 1;
+
+          // x.call(...), x.call.value(v)(...), x.call{...}(...); an internal function
+          // named `call` shares the FunctionCall:Name: key, so record member calls apart
+          const lowLevelName = callName.replace(/\.value$/, '');
+          if (funcCallType !== 'Regular' && LOW_LEVEL_CALLS.includes(lowLevelName)) {
+            that.metrics.ast['FunctionCall:LowLevel:' + lowLevelName] =
+              ++that.metrics.ast['FunctionCall:LowLevel:' + lowLevelName] || 1;
+          }
         }
       },
       AssemblyCall(node) {
