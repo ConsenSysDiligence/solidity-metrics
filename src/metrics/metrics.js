@@ -27,7 +27,8 @@ class SolidityMetricsContainer {
     this.name = name;
 
     this.basePath = args.basePath || '';
-    this.basePathRegex = new RegExp(this.basePath, 'g');
+    // escaped: Windows separators and characters like ( ) . in folder names are not regex syntax
+    this.basePathRegex = new RegExp(this.basePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
     this.inputFileGlobExclusions = args.inputFileGlobExclusions || '';
     this.inputFileGlob = args.inputFileGlob || '';
     this.inputFileGlobLimit = args.inputFileGlobLimit;
@@ -908,7 +909,7 @@ class Metric {
         .some((k) => k.endsWith('.value')); //any value call
     this.capabilities.lowLevelCall = Object.keys(this.ast).some((k) =>
       k.match(
-        /(Function|Assembly)Call:Name:(delegatecall|callcode|staticcall|call)[\.$]/g
+        /(Function|Assembly)Call:Name:(delegatecall|callcode|staticcall|call)(\.|$)/
       )
     );
     this.capabilities.delegateCall =
@@ -1108,6 +1109,13 @@ class SolidityFileMetrics {
       FunctionCall(node) {
         let callName;
         let funcCallType;
+        let sendsValue = false;
+
+        // call options (>=0.6): t.call{value: v}(data), new C{salt: s}() wrap the callee
+        if (node.expression && node.expression.type == 'NameValueExpression') {
+          sendsValue = node.expression.arguments.names.includes('value');
+          node = { ...node, expression: node.expression.expression };
+        }
 
         if (parserHelpers.isRegularFunctionCall(node)) {
           funcCallType = 'Regular';
@@ -1149,6 +1157,8 @@ class SolidityFileMetrics {
         }
 
         if (funcCallType) {
+          // same key as the pre-0.6 address.call.value(val)(data) syntax above
+          if (sendsValue) callName += '.value';
           that.metrics.ast['FunctionCall:Type:' + funcCallType] =
             ++that.metrics.ast['FunctionCall:Type:' + funcCallType] || 1;
           that.metrics.ast['FunctionCall:Name:' + callName] =

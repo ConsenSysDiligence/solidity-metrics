@@ -41,7 +41,7 @@ solidity-code-metrics myfile.sol --html > metrics.html
 
 ```js
 
-const {SolidityMetricsContainer} = require('solidity-metrics');
+const {SolidityMetricsContainer} = require('solidity-code-metrics');
 
 let options = {
     basePath:"",
@@ -63,9 +63,21 @@ let metrics = new SolidityMetricsContainer("metricsContainerName", options);
 metrics.analyze(path_to_solidity_file);
 // ...
 metrics.analyze(path_to_solidity_file_N);
+// analyze a source string instead of reading the file (e.g. an unsaved editor buffer).
+// totals() and details() use the string; generateReportMarkdown() and getDotGraphs()
+// still read the path from disk for their surya sections.
+metrics.analyze("contracts/Token.sol", { content: solidity_source_string });
 
 // output
 console.log(metrics.totals());
+console.log(metrics.details()); // per-file metrics as plain objects: [{ name, metrics: { sloc, nsloc, complexity, summary, num, capabilities, other } }]
 metrics.generateReportMarkdown().then(text => console.log(text));
 // or let text = await metrics.generateReportMarkdown();
+```
+
+## Development
+
+```sh
+npm ci
+npm test        # vitest: library tests and CLI end-to-end tests
 ```

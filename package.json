@@ -6,8 +6,15 @@
   "bin": {
     "solidity-code-metrics": "src/cli.js"
   },
+  "files": [
+    "src",
+    "content",
+    "CHANGELOG.md"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "repository": {
     "type": "git",
@@ -33,5 +40,10 @@
     "sloc": "^0.3.2",
     "solidity-doppelganger": "^0.0.11",
     "surya": "^0.4.12"
+  },
+  "devDependencies": {
+    "@vitest/coverage-istanbul": "^4.1.12",
+    "minimatch": "^9.0.9",
+    "vitest": "^4.1.12"
   }
 }

@@ -10,6 +10,7 @@
 const glob = require('glob');
 const { SolidityMetricsContainer } = require('./metrics/metrics');
 const { exportAsHtml } = require('./metrics/helper');
+const { scopeFileGlobs, globOptions } = require('./scope');
 const path = require('path');
 const fs = require('fs');
 const { setVerbose, verboseLog } = require('./logger');
@@ -87,16 +88,9 @@ if (options.scopeFile && fileGlobs.length > 0) {
 }
 
 if (options.scopeFile) {
-  const scopeFileDir = path.dirname(options.scopeFile);
   try {
-    // Read glob patterns from the scope file
     const scopeFileContent = fs.readFileSync(options.scopeFile, 'utf8');
-    const scopeGlobs = scopeFileContent.split(/\r?\n/).filter(line => line.trim() !== '');
-    // Resolve each glob pattern relative to the scope file directory
-    scopeGlobs.forEach((globPattern) => {
-      const resolvedGlob = path.join(scopeFileDir, globPattern);
-      fileGlobs.push(resolvedGlob);
-    });
+    fileGlobs.push(...scopeFileGlobs(options.scopeFile, scopeFileContent));
   } catch (err) {
     console.error(
       `Error reading scope file '${options.scopeFile}': ${err.message}`
@@ -110,7 +104,7 @@ setVerbose(options.verbose);
 // Analyze files matching the globs
 fileGlobs.forEach((globPattern) => {
   verboseLog('glob: ' + globPattern);
-  let matchedFiles = glob.sync(globPattern);
+  let matchedFiles = glob.sync(globPattern, globOptions());
   matchedFiles.forEach((filePath) => {
     if (fs.lstatSync(filePath).isFile() && path.extname(filePath) === '.sol') {
       filesFound = true;

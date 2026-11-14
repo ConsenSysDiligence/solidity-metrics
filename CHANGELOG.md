@@ -1,6 +1,17 @@
 # Change Log
 All notable changes to "solidity-code-metrics" will be documented in this file.
 
+## v0.0.29 (unreleased)
+- new: `analyze()`/`analyzeFile()` accept `{ content }` to analyze a source string instead of reading the file from disk
+- new: `details()` returns per-file metrics as plain objects
+- new: `num.logicContracts` metric (contracts + libraries + abstract contracts)
+- fix: low-level calls (`call`, `delegatecall`, `staticcall`) were only detected in the pre-0.6 `call.value()` form
+- fix: calls with options (`t.call{value: v}(...)`, `new C{salt: s}()`) were not counted, so ETH transfers, low-level calls and deployments using them went undetected
+- fix: `--scope-file` and globs with `\` separators matched no files on Windows
+- fix: a `basePath` containing regex characters (Windows `\`, or `(`, `.` in folder names) threw or was not stripped from the report
+- fix: published package only contains `src/`, `content/`, README and CHANGELOG; stray files from the working tree no longer ship
+- update: add vitest test suite (`npm test`)
+
 ## v0.0.28
 - fix: mdreport prints object promise instead of sha1sum #22
 - update: dependencies
