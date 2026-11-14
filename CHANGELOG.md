@@ -11,6 +11,7 @@ All notable changes to "solidity-code-metrics" will be documented in this file.
 - fix: a `basePath` containing regex characters (Windows `\`, or `(`, `.` in folder names) threw or was not stripped from the report
 - fix: published package only contains `src/`, `content/`, README and CHANGELOG; stray files from the working tree no longer ship
 - update: add vitest test suite (`npm test`)
+- update: dependencies (surya 0.4.13, @solidity-parser/parser 0.20.2, glob 14). glob 14 requires Node.js 18, 20 or >=22
 
 ## v0.0.28
 - fix: mdreport prints object promise instead of sha1sum #22
