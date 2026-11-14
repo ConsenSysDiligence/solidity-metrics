@@ -64,18 +64,18 @@ class SolidityMetricsContainer {
     this.excludedFiles = Array.from(new Set([exfile, ...this.excludedFiles]));
   }
 
-  analyze(inputFileGlobs) {
+  analyze(inputFileGlobs, options = {}) {
     if (!(path.extname(inputFileGlobs) === '.sol')) {
       //only solidity file
       verboseLog('Not a solidity file - skipping');
       return;
   }
-    return this.analyzeFile(inputFileGlobs);
+    return this.analyzeFile(inputFileGlobs, options);
   }
 
-  analyzeFile(filepath) {
+  analyzeFile(filepath, options = {}) {
     verboseLog(filepath);
-    let content = fs.readFileSync(filepath).toString('utf-8');
+    let content = options?.content || fs.readFileSync(filepath).toString('utf-8');
     let hash = crypto.createHash('sha1').update(content).digest('base64');
 
     try {
@@ -121,6 +121,10 @@ class SolidityMetricsContainer {
     }
 
     return ret;
+  }
+
+  details() {
+    return this.metrics.map(m => m.toObject())
   }
 
   totals() {
@@ -816,6 +820,7 @@ class Metric {
       assemblyBlocks: 0,
       stateVars: 0,
       stateVarsPublic: 0,
+      logicContracts: 0
     };
     this.capabilities = {
       solidityVersions: [],
@@ -857,6 +862,7 @@ class Metric {
     this.num.assemblyBlocks = this.ast['InlineAssemblyStatement'] || 0;
     this.num.stateVars = this.ast['StateVariableDeclaration'] || 0;
     this.num.stateVarsPublic = this.ast['StateVariableDeclaration:Public'] || 0;
+    this.num.logicContracts = this.num.contracts + this.num.libraries + this.num.abstract;
 
     // generate human readable ratings
     this.summary.size = tshirtSizes.nsloc(this.nsloc.source);
@@ -1183,6 +1189,22 @@ class SolidityFileMetrics {
   parse(content) {
     var ast = parser.parse(content, { loc: false, tolerant: true });
     return ast;
+  }
+
+  toObject(){
+    return {
+      name: this.filename,
+      metrics: {
+        //ast: this.metrics.ast,
+        sloc: this.metrics.sloc,
+        nsloc: this.metrics.nsloc,
+        complexity: this.metrics.complexity,
+        summary: this.metrics.summary,
+        num: this.metrics.num,
+        capabilities: this.metrics.capabilities,
+        other: this.metrics.other
+      }
+    }
   }
 }
 
