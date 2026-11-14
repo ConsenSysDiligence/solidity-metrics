@@ -9,6 +9,8 @@ All notable changes to "solidity-code-metrics" will be documented in this file.
 - fix: calls with options (`t.call{value: v}(...)`, `new C{salt: s}()`) were not counted, so ETH transfers, low-level calls and deployments using them went undetected
 - fix: `--scope-file` and globs with `\` separators matched no files on Windows
 - fix: a `basePath` containing regex characters (Windows `\`, or `(`, `.` in folder names) threw or was not stripped from the report
+- fix: a `basePath` mixing `\` and `/` (as vscode-solidity-metrics passes on Windows) was not stripped from `\` file paths in the report - vscode-solidity-metrics#19
+- new: `relativePath(filepath)` strips `basePath` with either separator; `toRelativeGlob(fsPath)` returns a `/`-separated path relative to `basePath` for building globs
 - fix: the compiler-features risk rating was MEDIUM for files without any `pragma experimental`, and dropped to SMALL for three or more
 - fix: the report's error list omitted the bullet on the first failed file
 - fix: published package only contains `src/`, `content/`, README and CHANGELOG; stray files from the working tree no longer ship

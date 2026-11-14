@@ -90,6 +90,75 @@ describe('basePath', () => {
   });
 });
 
+// vscode-solidity-metrics passes `workspaceFolder.uri.fsPath + "/"` as basePath, so on
+// Windows it mixes separators, while the files it hands to analyze() use `\` (issue #19).
+describe('basePath as passed by the VS Code extension on Windows', () => {
+  const basePath = 'c:\\Users\\dev\\audit' + '/';
+  const file = 'c:\\Users\\dev\\audit\\contracts\\Token.sol';
+  const folder = 'c:\\Users\\dev\\audit\\contracts';
+  const root = 'c:\\Users\\dev\\audit';
+
+  it('leaves basePath as passed', () => {
+    expect(container(basePath).basePath).toBe(basePath);
+  });
+
+  it('strips the mixed-separator basePath from surya output', () => {
+    const m = container(basePath);
+    expect(`| ${file} | 0123abcd |`.replace(m.basePathRegex, '')).toBe(
+      '| contracts\\Token.sol | 0123abcd |'
+    );
+  });
+
+  it('relativePath() strips it from a backslash file path', () => {
+    expect(container(basePath).relativePath(file)).toBe('contracts\\Token.sol');
+  });
+
+  it('toRelativeGlob() returns a forward-slash glob for a file', () => {
+    expect(container(basePath).toRelativeGlob(file)).toBe('contracts/Token.sol');
+  });
+
+  it('toRelativeGlob() returns a forward-slash glob for a folder', () => {
+    expect(container(basePath).toRelativeGlob(folder)).toBe('contracts');
+  });
+
+  it('toRelativeGlob() returns an empty string for the base folder itself', () => {
+    const m = container(basePath);
+    expect(m.toRelativeGlob(root)).toBe('');
+    expect(m.toRelativeGlob(basePath)).toBe('');
+  });
+
+  it('a toRelativeGlob() result matches the file with minimatch', () => {
+    const m = container(basePath);
+    expect(minimatch('contracts/Token.sol', m.toRelativeGlob(folder) + '/**/*.sol')).toBe(true);
+    expect(minimatch('contracts/Token.sol', m.toRelativeGlob(file))).toBe(true);
+  });
+});
+
+describe('relativePath() / toRelativeGlob() on posix (backwards compatible)', () => {
+  const basePath = '/Users/dev/My Audit (v2)/';
+
+  it('relativePath() matches the old basePath string replace', () => {
+    const m = container(basePath);
+    for (const f of [
+      '/Users/dev/My Audit (v2)/contracts/Token.sol',
+      '/elsewhere/Token.sol',
+      'contracts/Token.sol',
+    ]) {
+      expect(m.relativePath(f)).toBe(f.replace(basePath, ''));
+    }
+  });
+
+  it('toRelativeGlob() returns the path relative to basePath', () => {
+    const m = container(basePath);
+    expect(m.toRelativeGlob('/Users/dev/My Audit (v2)/contracts/Token.sol')).toBe('contracts/Token.sol');
+    expect(m.toRelativeGlob('/Users/dev/My Audit (v2)')).toBe('');
+  });
+
+  it('without a basePath, relativePath() leaves paths unchanged', () => {
+    expect(container('').relativePath('contracts/Token.sol')).toBe('contracts/Token.sol');
+  });
+});
+
 describe('globOptions', () => {
   it('keeps \\ as the glob escape character on posix', () => {
     // escaped * matches a literal "*", which is how a posix user targets such a file

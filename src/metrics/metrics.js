@@ -27,8 +27,14 @@ class SolidityMetricsContainer {
     this.name = name;
 
     this.basePath = args.basePath || '';
-    // escaped: Windows separators and characters like ( ) . in folder names are not regex syntax
-    this.basePathRegex = new RegExp(this.basePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+    // escaped: Windows separators and characters like ( ) . in folder names are not regex syntax.
+    // Each separator matches either `/` or `\`: vscode-solidity-metrics passes `fsPath + "/"`,
+    // which mixes them on Windows, while the analyzed file paths use `\`.
+    const basePathPattern = this.basePath
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/\\\\|\//g, '[\\\\/]');
+    this.basePathRegex = new RegExp(basePathPattern, 'g');
+    this._basePathPrefixRegex = new RegExp(basePathPattern);
     this.inputFileGlobExclusions = args.inputFileGlobExclusions || '';
     this.inputFileGlob = args.inputFileGlob || '';
     this.inputFileGlobLimit = args.inputFileGlobLimit;
@@ -53,6 +59,29 @@ class SolidityMetricsContainer {
 
   changeName(paramName) {
     this.name = paramName;
+  }
+
+  /**
+   * `filepath` with the first occurrence of basePath removed, like
+   * `filepath.replace(basePath, '')`, but `/` and `\` in basePath match either separator.
+   */
+  relativePath(filepath) {
+    return filepath.replace(this._basePathPrefixRegex, '');
+  }
+
+  /**
+   * `fsPath` relative to basePath with `/` separators, for use as a glob relative to
+   * the base folder. Returns '' for the base folder itself, and `fsPath` (with `/`
+   * separators) when it is outside basePath.
+   */
+  toRelativeGlob(fsPath) {
+    const norm = (p) => p.replace(/\\/g, '/').replace(/\/+$/, '');
+    const base = norm(this.basePath);
+    const p = norm(fsPath);
+    if (!base) return p;
+    if (p === base) return '';
+    if (p.startsWith(base + '/')) return p.slice(base.length + 1);
+    return p;
   }
 
   addTruffleProjectLocation(truffleJsPath) {
@@ -219,7 +248,7 @@ class SolidityMetricsContainer {
         lines.push(
           `| ${
             result.target.path
-              ? result.target.path.replace(that.basePath, '')
+              ? that.relativePath(result.target.path)
               : ''
           } | ${result.target.name} | ${matchText} |`
         );
@@ -233,7 +262,7 @@ class SolidityMetricsContainer {
     let pathToDoppelganger = {};
     if (doppelganger) {
       for (let r of Object.values(doppelganger.results)) {
-        let rpath = r.target.path.replace(this.basePath, '') || '';
+        let rpath = this.relativePath(r.target.path) || '';
         if (typeof pathToDoppelganger[rpath] === 'undefined') {
           pathToDoppelganger[rpath] = [];
         }
@@ -376,7 +405,7 @@ ${this.metrics
         m.metrics.num.libraries ? '📚' : ''
       }${m.metrics.num.interfaces ? '🔍' : ''}${
         m.metrics.num.abstract ? '🎨' : ''
-      } | ${m.filename.replace(this.basePath, '')} | ${
+      } | ${this.relativePath(m.filename)} | ${
         m.metrics.num.contracts +
           m.metrics.num.libraries +
           m.metrics.num.abstract || '****'
@@ -429,9 +458,9 @@ ${this.metrics
       }${
         doppelGanger !== undefined &&
         pathToDoppelganger &&
-        pathToDoppelganger[m.filename.replace(this.basePath, '')]
+        pathToDoppelganger[this.relativePath(m.filename)]
           ? "<abbr title='doppelganger(" +
-            pathToDoppelganger[m.filename.replace(this.basePath, '')]
+            pathToDoppelganger[this.relativePath(m.filename)]
               .map((r) => r.target.name)
               .join(', ') +
             ")'>🔆</abbr>"
@@ -548,7 +577,7 @@ Source Units Excluded: **\`${this.excludedFiles.length}\`**
 ${
   this.excludedFiles.length
     ? this.excludedFiles
-        .map((f) => `|${f.replace(this.basePath, '')}|`)
+        .map((f) => `|${this.relativePath(f)}|`)
         .join('\n')
     : '| None |'
 }
@@ -567,7 +596,7 @@ Duplicate Source Units Excluded: **\`${this.seenDuplicates.length}\`**
 ${
   this.seenDuplicates.length
     ? this.seenDuplicates
-        .map((f) => `|${f.replace(this.basePath, '')}|`)
+        .map((f) => `|${this.relativePath(f)}|`)
         .join('\n')
     : '| None |'
 }
@@ -593,7 +622,7 @@ ${
   this.truffleProjectLocations.length
     ? '**Truffle Project Locations Observed:**\n* ' +
       this.truffleProjectLocations
-        .map((f) => './' + f.replace(this.basePath, ''))
+        .map((f) => './' + this.relativePath(f))
         .join('\n* ')
     : ''
 }
