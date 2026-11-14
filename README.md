@@ -39,6 +39,8 @@ solidity-code-metrics myfile.sol --html > metrics.html
 
 ### Library
 
+Requires Node.js 20 or >=22.
+
 ```js
 
 const {SolidityMetricsContainer} = require('solidity-code-metrics');
@@ -49,6 +51,7 @@ let options = {
     inputFileGlob: undefined,
     inputFileGlobLimit: undefined,
     debug:false,
+    disableDoppelGanger: false, // true skips matching contracts against known libraries (faster)
     repoInfo: {
         branch: undefined,
         commit: undefined,
@@ -70,9 +73,15 @@ metrics.analyze("contracts/Token.sol", { content: solidity_source_string });
 
 // output
 console.log(metrics.totals());
-console.log(metrics.details()); // per-file metrics as plain objects: [{ name, metrics: { sloc, nsloc, complexity, summary, num, capabilities, other } }]
+// per-file metrics: [{ name, metrics: { sloc, nsloc, complexity, summary, num, capabilities, other } }]
+// other.doppelganger holds pending Promises unless disableDoppelGanger is set
+console.log(metrics.details());
 metrics.generateReportMarkdown().then(text => console.log(text));
 // or let text = await metrics.generateReportMarkdown();
+
+// paths relative to basePath; both accept `\` and `/` separators
+metrics.relativePath("/project/contracts/Token.sol");   // "contracts/Token.sol" (basePath "/project/")
+metrics.toRelativeGlob("C:\\project\\contracts");      // "contracts" (basePath "C:\\project/"), always `/`-separated
 ```
 
 ## Development

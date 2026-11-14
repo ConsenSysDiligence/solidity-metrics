@@ -15,7 +15,7 @@ All notable changes to "solidity-code-metrics" will be documented in this file.
 - fix: the report's error list omitted the bullet on the first failed file
 - fix: published package only contains `src/`, `content/`, README and CHANGELOG; stray files from the working tree no longer ship
 - update: add vitest test suite (`npm test`)
-- update: dependencies (surya 0.4.13, @solidity-parser/parser 0.20.2, glob 14). glob 14 requires Node.js 18, 20 or >=22
+- update: dependencies (surya 0.4.13, @solidity-parser/parser 0.20.2, glob 14). **Requires Node.js 20 or >=22** (glob 14's minimatch and lru-cache)
 
 ## v0.0.28
 - fix: mdreport prints object promise instead of sha1sum #22
