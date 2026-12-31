@@ -39,7 +39,7 @@
   "homepage": "https://github.com/ConsenSys/solidity-metrics#readme",
   "dependencies": {
     "@solidity-parser/parser": "^0.20.2",
-    "glob": "^14.0.6",
+    "glob": "^15.0.14",
     "sloc": "^0.3.2",
     "solidity-doppelganger": "^0.0.11",
     "surya": "^0.4.13"
